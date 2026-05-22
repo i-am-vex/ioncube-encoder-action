@@ -104,3 +104,42 @@ jobs:
             ls -la encrypted-83/ 2>&1 || echo "(output directory missing entirely)"
             exit 1
           fi
+
+  # Sister job to test-php-83-encoding above — same shape, different
+  # target. Encodes a PHP 8.4-only fixture (property hooks) with
+  # php-target-version: '8.4'. Validates the second of our two added
+  # targets independently — 8.3 passing doesn't automatically prove 8.4
+  # works (property hooks are a distinctly different language addition
+  # vs typed class constants; encoder parser support for one doesn't
+  # imply the other).
+  test-php-84-encoding:
+    name: PHP 8.4 Target Encoding Smoke Test
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        id: checkout
+        uses: actions/checkout@v4
+
+      - name: Encode PHP 8.4 fixture
+        id: encode-84
+        uses: ./
+        with:
+          source: '__tests__/fixtures/php-84-features'
+          output: 'encrypted-84'
+          trial: true
+          php-target-version: '8.4'
+
+      - name: Verify encoded output exists
+        id: verify
+        run: |
+          set -euo pipefail
+          if [ -f encrypted-84/Php84Features.php ]; then
+            echo "::notice::Encoded file present at encrypted-84/Php84Features.php"
+            head -c 200 encrypted-84/Php84Features.php
+            echo
+          else
+            echo "::error::Encoded output missing — encoder rejected 8.4 target or 8.4 syntax (property hooks)."
+            ls -la encrypted-84/ 2>&1 || echo "(output directory missing entirely)"
+            exit 1
+          fi

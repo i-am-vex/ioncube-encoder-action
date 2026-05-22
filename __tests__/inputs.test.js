@@ -119,7 +119,9 @@ describe('Input Validators', () => {
     test.each([
       ['8.0', '80'],
       ['8.1', '81'],
-      ['8.2', '82']
+      ['8.2', '82'],
+      ['8.3', '83'],
+      ['8.4', '84']
     ])('converts "%s" to "%s"', (input, expected) => {
       mocks.getInputMock.mockReturnValue(input)
       const result = validatePhpTargetVersion()

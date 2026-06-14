@@ -14,6 +14,10 @@ module.exports = function validatePhpTargetVersion(standard = '8.2') {
     phpTargetVersion = '80'
   } else if (phpTargetVersion === '8.1') {
     phpTargetVersion = '81'
+  } else if (phpTargetVersion === '8.3') {
+    phpTargetVersion = '83'
+  } else if (phpTargetVersion === '8.4') {
+    phpTargetVersion = '84'
   } else {
     phpTargetVersion = '82'
   }

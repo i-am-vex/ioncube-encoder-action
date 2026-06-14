@@ -62,3 +62,84 @@ jobs:
       - name: Print Output
         id: output
         run: echo "${{ steps.test-action.outputs.status }}"
+
+  # Smoke-test the 8.3 PHP target added on this fork. Encodes a tiny PHP
+  # fixture that uses a typed class constant (PHP 8.3+ syntax) with
+  # php-target-version: '8.3'. If the bundled IonCube encoder accepts the
+  # target AND parses 8.3 syntax cleanly, the encoded output appears. If
+  # the encoder rejects either, this job fails loudly — the trigger for
+  # us to fall back to source-stripping in the consuming projects.
+  #
+  # Pairs with the existing test-action job above (which encodes the
+  # action's own src/ — JS — and validates the action's plumbing). This
+  # one validates the actual PHP-encoding capability at the new target.
+  test-php-83-encoding:
+    name: PHP 8.3 Target Encoding Smoke Test
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        id: checkout
+        uses: actions/checkout@v4
+
+      - name: Encode PHP 8.3 fixture
+        id: encode-83
+        uses: ./
+        with:
+          source: '__tests__/fixtures/php-83-features'
+          output: 'encrypted-83'
+          trial: true
+          php-target-version: '8.3'
+
+      - name: Verify encoded output exists
+        id: verify
+        run: |
+          set -euo pipefail
+          if [ -f encrypted-83/Php83Features.php ]; then
+            echo "::notice::Encoded file present at encrypted-83/Php83Features.php"
+            head -c 200 encrypted-83/Php83Features.php
+            echo
+          else
+            echo "::error::Encoded output missing — encoder rejected 8.3 target or 8.3 syntax."
+            ls -la encrypted-83/ 2>&1 || echo "(output directory missing entirely)"
+            exit 1
+          fi
+
+  # Sister job to test-php-83-encoding above — same shape, different
+  # target. Encodes a PHP 8.4-only fixture (property hooks) with
+  # php-target-version: '8.4'. Validates the second of our two added
+  # targets independently — 8.3 passing doesn't automatically prove 8.4
+  # works (property hooks are a distinctly different language addition
+  # vs typed class constants; encoder parser support for one doesn't
+  # imply the other).
+  test-php-84-encoding:
+    name: PHP 8.4 Target Encoding Smoke Test
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        id: checkout
+        uses: actions/checkout@v4
+
+      - name: Encode PHP 8.4 fixture
+        id: encode-84
+        uses: ./
+        with:
+          source: '__tests__/fixtures/php-84-features'
+          output: 'encrypted-84'
+          trial: true
+          php-target-version: '8.4'
+
+      - name: Verify encoded output exists
+        id: verify
+        run: |
+          set -euo pipefail
+          if [ -f encrypted-84/Php84Features.php ]; then
+            echo "::notice::Encoded file present at encrypted-84/Php84Features.php"
+            head -c 200 encrypted-84/Php84Features.php
+            echo
+          else
+            echo "::error::Encoded output missing — encoder rejected 8.4 target or 8.4 syntax (property hooks)."
+            ls -la encrypted-84/ 2>&1 || echo "(output directory missing entirely)"
+            exit 1
+          fi

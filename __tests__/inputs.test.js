@@ -360,8 +360,12 @@ describe('Input Validators', () => {
 
   describe('validateReflection', () => {
     it('returns true for allow-reflection-all', () => {
+      // Regression guard: getInput returns the STRING "true" (Actions never
+      // hands a raw boolean), so the old `=== true` check silently failed in
+      // production while this test passed against an impossible boolean mock.
+      // Mock the realistic string so the test actually exercises the real path.
       mocks.getInputMock.mockImplementation(name => {
-        if (name === 'allow-reflection-all') return true
+        if (name === 'allow-reflection-all') return 'true'
         if (name === 'allow-reflection') return ''
         return ''
       })
@@ -370,6 +374,16 @@ describe('Input Validators', () => {
       expect(mocks.debugMock).toHaveBeenCalledWith(
         'Allowing reflection for all'
       )
+    })
+
+    it('does NOT enable reflection-all for the string "false"', () => {
+      mocks.getInputMock.mockImplementation(name => {
+        if (name === 'allow-reflection-all') return 'false'
+        if (name === 'allow-reflection') return ''
+        return ''
+      })
+      const result = validateReflection(false)
+      expect(result).toEqual([])
     })
 
     it('returns single pattern for specific reflection', () => {
